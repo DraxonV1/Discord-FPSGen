@@ -1,0 +1,251 @@
+# 🚀 Discord FPSGen - Advanced Fingerprint Management Suite
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+[![Python: 3.8+](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/DraxonV1/Discord-FPSGen/graphs/commit-activity)
+
+An industrial-grade Discord Fingerprint (FPS) Generator, Validator, and Injector. Built for performance, reliability, and ease of use with a high-fidelity CLI interface.
+
+---
+
+## 📸 Visual Overview
+
+### 🖥️ Interface Gallery
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/DraxonV1/Discord-FPSGen/main/assets/mainmenu.png" alt="Main Menu" width="900">
+  <br>
+  <i>The Interactive Command Center</i>
+</p>
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center"><b>Generation Engine</b></td>
+      <td align="center"><b>Validator & Decoder</b></td>
+    </tr>
+    <tr>
+      <td><img src="https://raw.githubusercontent.com/DraxonV1/Discord-FPSGen/main/assets/fps_gen.png" width="400"></td>
+      <td><img src="https://raw.githubusercontent.com/DraxonV1/Discord-FPSGen/main/assets/fps_validator.png" width="400"></td>
+    </tr>
+    <tr>
+      <td align="center"><i>Real-time FP Harvesting</i></td>
+      <td align="center"><i>Snowflake Decoding</i></td>
+    </tr>
+  </table>
+</div>
+
+---
+
+## 📑 Table of Contents
+1. [Core Features](#-core-features)
+2. [Technical Architecture](#-technical-architecture)
+3. [Prerequisites](#-prerequisites)
+4. [Installation Guide](#-installation-guide)
+5. [Configuration](#-configuration)
+6. [Usage Guide](#-usage-guide)
+7. [How It Works](#-how-it-works)
+8. [Troubleshooting](#-troubleshooting)
+9. [Contributing](#-contributing)
+10. [Roadmap](#-roadmap)
+11. [Disclaimer](#-disclaimer)
+12. [License](#-license)
+
+---
+
+## ✨ Core Features
+
+### 🌪️ Generation Engine
+- **TLS-Client Integration**: Uses `tls_client` to mimic real browser JA3 fingerprints, bypassing basic bot detection.
+- **Asynchronous Concurrency**: High-speed harvesting using `ThreadPoolExecutor`.
+- **Metadata Retention**: Saves full experiment data alongside the fingerprint for deeper analysis.
+
+### 🔍 Validator & Decoder
+- **Snowflake Extraction**: Decodes the first 64 bits of the fingerprint to reveal the exact creation timestamp.
+- **JSONL Format**: Stores data in JSON Lines format for efficient append operations and easy parsing.
+
+### 💉 Token Injector
+- **WebSocket Gateway**: Connects directly to `wss://gateway.discord.gg` using `websocket-client`.
+- **Pulse Maintenance**: Automatic heartbeat handling to keep token sessions alive.
+- **Presence Customization**: Sets tokens to 'online' status with configurable capabilities.
+
+### 🛠️ Developer Experience
+- **Gradient Logging**: Professional-grade logging with `easygradients` for readable, color-coded output.
+- **Error Resiliency**: Robust exception handling for network fluctuations and proxy failures.
+
+---
+
+## 🏗️ Technical Architecture
+
+The project is modularized into specialized scripts to ensure maintainability:
+
+- **`tool.py`**: The orchestration layer. It handles user input and routes tasks to the appropriate modules.
+- **`main.py`**: The Fingerprint Generator module. Implements the `FPSGenerator` class.
+- **`injector.py`**: The WebSocket Injector module. Manages the `Injector` class for gateway connections.
+- **`check_fp.py`**: The Validation utility. Pure logic for decoding Discord snowflakes.
+
+---
+
+## 📋 Prerequisites
+
+Before you begin, ensure you have the following installed:
+
+- **Python 3.8 or higher**: Essential for type hinting and modern library support.
+- **Pip**: Python package manager.
+- **OpenSSL**: Required by `tls_client` for secure handshakes.
+
+---
+
+## ⚙️ Installation Guide
+
+### 🪟 Windows (Recommended)
+1. Clone the repository:
+   ```powershell
+   git clone https://github.com/DraxonV1/Discord-FPSGen.git
+   cd Discord-FPSGen
+   ```
+2. Create a virtual environment:
+   ```powershell
+   python -m venv venv
+   .\venv\Scripts\activate
+   ```
+3. Install dependencies:
+   ```powershell
+   pip install -r requirements.txt
+   ```
+
+### 🐧 Linux / 🍎 macOS
+1. Clone and enter:
+   ```bash
+   git clone https://github.com/DraxonV1/Discord-FPSGen.git
+   cd Discord-FPSGen
+   ```
+2. Setup environment:
+   ```bash
+   python3 -m venv venv
+   source venv/bin/activate
+   ```
+3. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+---
+
+## 🔧 Configuration
+
+The tool relies on three primary data files. If they don't exist, the tool will create them or prompt you.
+
+### 1. `tokens.txt`
+Place your Discord tokens here. Formats supported:
+- `token`
+- `email:pass:token` (The tool will automatically extract the last part)
+
+### 2. `proxies.txt`
+Highly recommended for generation. Support format:
+- `host:port`
+- `user:pass@host:port`
+- `http://user:pass@host:port`
+
+### 3. `fps.json`
+This is an output file generated by the tool. It contains the fingerprints in JSONL format:
+```json
+{"fingerprint": "123456789.abc...", "metadata": {...}}
+```
+
+---
+
+## 📖 Usage Guide
+
+Launch the main interface:
+```bash
+python tool.py
+```
+
+### Option 1: Generate Fingerprints
+- **Amount**: How many fingerprints you want to harvest.
+- **Threads**: Number of concurrent workers.
+- **Concurrency**: Maximum parallel requests allowed.
+- *Tip: Use high threads only with high-quality proxies.*
+
+### Option 2: Check/Validate FPS
+- Scans `fps.json`.
+- Decodes the Snowflake ID.
+- Displays the date and time the fingerprint was minted by Discord's API.
+
+### Option 3: Inject FPS
+- Loads tokens and fingerprints.
+- Starts WebSocket connections for each token.
+- Keeps them online by responding to Discord's heartbeat requests.
+
+---
+
+## 🧪 How It Works
+
+### Fingerprint Anatomy
+A Discord fingerprint is a base64-encoded string that contains a Snowflake ID followed by a cryptographic signature.
+1. **Snowflake**: The first part (before the `.`) is a 64-bit integer.
+2. **Timestamp**: By shifting this integer right by 22 bits and adding the Discord Epoch (`1420070400000`), we get the Unix timestamp.
+
+### Injection Process
+When injecting, the tool performs a "Handshake":
+1. Connects to `wss://gateway.discord.gg/?v=9&encoding=json`.
+2. Receives `OP 10 (HELLO)` with `heartbeat_interval`.
+3. Sends `OP 2 (IDENTIFY)` containing the Token and the Fingerprint.
+4. Maintains the connection via `OP 1 (HEARTBEAT)`.
+
+---
+
+## 🆘 Troubleshooting
+
+| Issue | Potential Cause | Solution |
+|-------|-----------------|----------|
+| `TLS-Client Error` | Architecture Mismatch | Ensure you are using 64-bit Python. |
+| `Connection Reset` | Rate Limiting | Use more proxies or increase delays. |
+| `Empty fps.json` | API Change | Discord may have updated the `/experiments` endpoint. |
+| `WS Error: 4004` | Invalid Token | Check your `tokens.txt` for expired tokens. |
+
+---
+
+## 🤝 Contributing
+
+We love contributors! This project is a community effort.
+
+> [!WARNING]
+> **Injection Warning**: Discord frequently updates their gateway checks. If injection fails (e.g., immediate disconnection), it's likely a fingerprint verification mismatch.
+
+**How to contribute:**
+1. **Fork** the repo.
+2. Create a **Feature Branch** (`git checkout -b feature/AmazingFeature`).
+3. **Commit** your changes (`git commit -m 'Add some AmazingFeature'`).
+4. **Push** to the branch (`git push origin feature/AmazingFeature`).
+5. Open a **Pull Request**.
+
+Feel free to fix errors, improve the UI, or add new scraping endpoints!
+
+---
+
+## 🗺️ Roadmap
+- [ ] Add support for Discord Canary/PTB fingerprints.
+- [ ] Implement GUI version using CustomTkinter.
+- [ ] Automated proxy rotation within the injector.
+- [ ] Discord Webhook notifications for successful injections.
+
+---
+
+## 📜 Disclaimer
+
+**Educational Purpose Only.**
+This software is intended for educational and research purposes. The use of this tool for automating Discord accounts (self-bots) is against Discord's Terms of Service and may result in account termination. The developers assume no liability for misuse.
+
+---
+
+## ⚖️ License
+
+Distributed under the MIT License. See `LICENSE` for more information.
+
+---
+
+<p align="center">
+  Built with 💚 by <a href="https://github.com/DraxonV1">DraxonV1</a>
+</p>
