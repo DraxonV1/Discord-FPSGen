@@ -17,6 +17,9 @@ ASCII_ART = """
 ████▀  ██ ██ ██▀██ ██ ██ ▀███▀ ██ ▀██
 """
 GRADIENT = ["#00f5a0", "#00d9f5"]
+GEN_OUTPUT_FILE = os.path.join("output", "gen", "fps.txt")
+CHECKER_INPUT_FILE = os.path.join("input", "fps.txt")
+CHECKER_OUTPUT_DIR = os.path.join("output", "checker")
 
 def get_banner():
     lines = ASCII_ART.strip("\n").split("\n")
@@ -69,13 +72,42 @@ def load_proxies():
 
 def load_fps():
     fps = []
-    if os.path.exists("fps.json"):
-        with open("fps.json", "r") as f:
+    if os.path.exists(CHECKER_INPUT_FILE):
+        with open(CHECKER_INPUT_FILE, "r") as f:
             for line in f:
-                if line.strip():
-                    try: fps.append(json.loads(line.strip()))
-                    except: pass
+                fp = line.strip()
+                if fp:
+                    fps.append(fp)
     return fps
+
+def get_snowflake_timestamp(snowflake):
+    timestamp = (snowflake >> 22) + 1420070400000
+    return datetime.fromtimestamp(timestamp / 1000)
+
+def get_age_bucket(created_at):
+    seconds = max(0, int((datetime.now() - created_at).total_seconds()))
+    units = [
+        ("years", 365 * 24 * 60 * 60),
+        ("days", 24 * 60 * 60),
+        ("hours", 60 * 60),
+        ("minutes", 60),
+        ("seconds", 1),
+    ]
+
+    for name, unit_seconds in units:
+        if seconds >= unit_seconds or name == "seconds":
+            value = seconds // unit_seconds
+            label = name[:-1] if value == 1 else name
+            return name, f"{value} {label}"
+
+def prepare_checker_output():
+    os.makedirs(CHECKER_OUTPUT_DIR, exist_ok=True)
+    for bucket in ("seconds", "minutes", "hours", "days", "years", "invalid"):
+        open(os.path.join(CHECKER_OUTPUT_DIR, f"{bucket}.txt"), "w").close()
+
+def write_checker_output(bucket, fp):
+    with open(os.path.join(CHECKER_OUTPUT_DIR, f"{bucket}.txt"), "a") as f:
+        f.write(fp + "\n")
 
 # --- CORE CLASSES ---
 
@@ -113,11 +145,11 @@ class FPSGenerator:
                 if response.status_code == 200:
                     data = response.json()
                     fp = data.get("fingerprint", "")
-                    output = {"fingerprint": fp, "metadata": data}
                     with self.lock:
                         if self.generated_count < self.total_target:
-                            with open("fps.json", "a") as f:
-                                f.write(json.dumps(output) + "\n")
+                            os.makedirs(os.path.dirname(GEN_OUTPUT_FILE), exist_ok=True)
+                            with open(GEN_OUTPUT_FILE, "a") as f:
+                                f.write(fp + "\n")
                             self.generated_count += 1
                             Logger.success(f"[{self.generated_count}/{self.total_target}] Generated: {fp[:30]}...")
             except Exception as e:
@@ -225,16 +257,35 @@ def main():
 
         elif choice == "2":
             fps = load_fps()
-            if not fps: Logger.error("No fingerprints found in fps.json")
+            if not fps: Logger.error(f"No fingerprints found in {CHECKER_INPUT_FILE}")
             else:
-                for data in fps:
-                    fp = data.get("fingerprint", "")
+                prepare_checker_output()
+                valid = 0
+                invalid = 0
+                for fp in fps:
                     try:
-                        snowflake = int(fp.split(".")[0])
-                        ts = (snowflake >> 22) + 1420070400000
-                        date = datetime.fromtimestamp(ts/1000).strftime('%Y-%m-%d %H:%M:%S')
-                        Logger.success(f"FP: {fp[:20]}... | Created: {date}")
-                    except: Logger.error(f"Invalid FP: {fp[:20]}...")
+                        parts = fp.split(".")
+                        if len(parts) != 2 or not parts[0] or not parts[1]:
+                            Logger.error(f"Invalid FP: {fp[:20]}...")
+                            write_checker_output("invalid", fp)
+                            invalid += 1
+                            continue
+                        date = get_snowflake_timestamp(int(parts[0]))
+                        if date > datetime.now():
+                            Logger.error(f"Invalid FP timestamp in future: {fp[:20]}...")
+                            write_checker_output("invalid", fp)
+                            invalid += 1
+                            continue
+                        bucket, age = get_age_bucket(date)
+                        write_checker_output(bucket, fp)
+                        Logger.success(f"Valid FP: {fp[:20]}... | Created: {date.strftime('%Y-%m-%d %H:%M:%S')} | Age: {age}")
+                        valid += 1
+                    except:
+                        Logger.error(f"Invalid FP: {fp[:20]}...")
+                        write_checker_output("invalid", fp)
+                        invalid += 1
+                Logger.info(f"Checked {len(fps)} fingerprints | Valid: {valid} | Invalid: {invalid}")
+                Logger.info(f"Saved checker output in {CHECKER_OUTPUT_DIR}")
             press_enter()
 
         elif choice == "3":
