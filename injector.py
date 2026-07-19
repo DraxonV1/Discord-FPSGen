@@ -15,6 +15,7 @@ ASCII_ART = """
 ████▀  ██ ██ ██▀██ ██ ██ ▀███▀ ██ ▀██
 """
 GRADIENT = ["#00f5a0", "#00d9f5"]
+CHECKER_INPUT_FILE = os.path.join("input", "fps.txt")
 
 def get_banner():
     lines = ASCII_ART.strip("\n").split("\n")
@@ -40,14 +41,12 @@ class Logger:
 
 def load_fingerprints():
     fps = []
-    if os.path.exists("fps.json"):
-        with open("fps.json", "r") as f:
+    if os.path.exists(CHECKER_INPUT_FILE):
+        with open(CHECKER_INPUT_FILE, "r") as f:
             for line in f:
-                if line.strip():
-                    try:
-                        fps.append(json.loads(line.strip()))
-                    except:
-                        pass
+                fp = line.strip()
+                if fp:
+                    fps.append(fp)
     return fps
 
 def load_tokens():
@@ -129,7 +128,7 @@ class Injector:
         elif op == 0:  # Dispatch
             t = data.get("t")
             if t == "READY":
-                Logger.success(f"Connected: {d['user']['username']}#{d['user']['discriminator']} | FP: {self.fp_data['fingerprint'][:20]}...")
+                Logger.success(f"Connected: {d['user']['username']}#{d['user']['discriminator']} | FP: {self.fp_data[:20]}...")
                 self.connected = True
 
     def heartbeat(self):
@@ -175,7 +174,7 @@ def main():
         Logger.error("No tokens found in tokens.txt")
         return
     if not fps:
-        Logger.error("No fingerprints found in fps.json. Run tool.py first.")
+        Logger.error(f"No fingerprints found in {CHECKER_INPUT_FILE}.")
         return
         
     Logger.info(f"Loaded {len(tokens)} tokens and {len(fps)} fingerprints")

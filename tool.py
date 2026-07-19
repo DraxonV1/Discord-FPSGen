@@ -2,7 +2,6 @@ import sys
 import os
 import threading
 import time
-import json
 import random
 import tls_client
 import easygradients as eg
@@ -18,6 +17,7 @@ ASCII_ART = """
 
 # Gradient: #00f5a0-00d9f5
 GRADIENT = ["#00f5a0", "#00d9f5"]
+GEN_OUTPUT_FILE = os.path.join("output", "gen", "fps.txt")
 
 def get_banner():
     lines = ASCII_ART.strip("\n").split("\n")
@@ -36,6 +36,10 @@ class Logger:
     @staticmethod
     def success(msg):
         print(f"{eg.color(f'[{Logger.timestamp()}]', '#909090')} {eg.color('[+]', '#00f5a0')} {msg}")
+
+    @staticmethod
+    def warning(msg):
+        print(f"{eg.color(f'[{Logger.timestamp()}]', '#909090')} {eg.color('[!]', '#ffcc00')} {msg}")
 
     @staticmethod
     def error(msg):
@@ -91,18 +95,12 @@ class FPSGenerator:
                 if response.status_code == 200:
                     data = response.json()
                     fingerprint = data.get("fingerprint", "")
-                    
-                    # Structured JSON Lines format for better readability/parsing
-                    output_data = {
-                        "fingerprint": fingerprint,
-                        "metadata": data
-                    }
-                    line = json.dumps(output_data)
-                    
+
                     with self.lock:
                         if self.generated_count < self.total_target:
-                            with open("fps.json", "a") as f:
-                                f.write(line + "\n")
+                            os.makedirs(os.path.dirname(GEN_OUTPUT_FILE), exist_ok=True)
+                            with open(GEN_OUTPUT_FILE, "a") as f:
+                                f.write(fingerprint + "\n")
                             self.generated_count += 1
                             Logger.success(f"[{self.generated_count}/{self.total_target}] Generated: {fingerprint[:30]}...")
                 else:
